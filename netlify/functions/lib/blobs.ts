@@ -1,0 +1,167 @@
+import { getStore } from '@netlify/blobs';
+import type { FunnelSettings } from '../../../src/types/funnel';
+import type { Movie } from '../../../src/types/movie';
+
+export interface BlobStoreAdapter {
+  get(key: string, options?: { type: 'json' }): Promise<unknown>;
+  setJSON(key: string, value: unknown): Promise<unknown>;
+}
+
+const STORE_NAME = 'movies-catalog';
+const CATALOG_KEY = 'catalog.json';
+const SETTINGS_KEY = 'settings.json';
+const REPORTS_KEY = 'reports.json';
+
+export interface BrokenLinkReport {
+  movieId: string;
+  slug: string;
+  title: string;
+  count: number;
+  lastReportedAt: string;
+}
+
+export const DEFAULT_FUNNEL_SETTINGS: FunnelSettings = {
+  step1Seconds: 10,
+  step2Seconds: 10,
+  step3Seconds: 10,
+  step4Seconds: 10,
+};
+
+export function getCatalogStore(): BlobStoreAdapter {
+  return getStore(STORE_NAME) as unknown as BlobStoreAdapter;
+}
+
+export async function getCatalog(
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<Movie[]> {
+  const data = await store.get(CATALOG_KEY, { type: 'json' });
+  if (!Array.isArray(data)) {
+    return [];
+  }
+  return data as Movie[];
+}
+
+export async function saveCatalog(
+  movies: Movie[],
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<void> {
+  await store.setJSON(CATALOG_KEY, movies);
+}
+
+export async function getFunnelSettings(
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<FunnelSettings> {
+  const data = (await store.get(SETTINGS_KEY, {
+    type: 'json',
+  })) as Partial<FunnelSettings> | null;
+  if (!data || typeof data !== 'object') {
+    return { ...DEFAULT_FUNNEL_SETTINGS };
+  }
+  const clamp = (val: unknown, fallback: number) => {
+    const n = Number(val);
+    return Number.isFinite(n) && n >= 0 && n <= 60 ? Math.floor(n) : fallback;
+  };
+  return {
+    step1Seconds: clamp(data.step1Seconds, DEFAULT_FUNNEL_SETTINGS.step1Seconds),
+    step2Seconds: clamp(data.step2Seconds, DEFAULT_FUNNEL_SETTINGS.step2Seconds),
+    step3Seconds: clamp(data.step3Seconds, DEFAULT_FUNNEL_SETTINGS.step3Seconds),
+    step4Seconds: clamp(data.step4Seconds, DEFAULT_FUNNEL_SETTINGS.step4Seconds),
+  };
+}
+
+export async function saveFunnelSettings(
+  settings: FunnelSettings,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<void> {
+  await store.setJSON(SETTINGS_KEY, settings);
+}
+
+export async function getReports(
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<BrokenLinkReport[]> {
+  const data = await store.get(REPORTS_KEY, { type: 'json' });
+  return Array.isArray(data) ? (data as BrokenLinkReport[]) : [];
+}
+
+export async function addReport(
+  movieId: string,
+  slug: string,
+  title: string,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<BrokenLinkReport[]> {
+  const reports = await getReports(store);
+  const existing = reports.find((r) => r.movieId === movieId);
+  const nowIso = new Date().toISOString();
+  const next = existing
+    ? reports.map((r) =>
+        r.movieId === movieId
+          ? { ...r, count: r.count + 1, lastReportedAt: nowIso }
+          : r,
+      )
+    : [{ movieId, slug, title, count: 1, lastReportedAt: nowIso }, ...reports];
+  await store.setJSON(REPORTS_KEY, next);
+  return next;
+}
+
+export async function clearReport(
+  movieId: string,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<BrokenLinkReport[]> {
+  const reports = await getReports(store);
+  const next = reports.filter((r) => r.movieId !== movieId);
+  await store.setJSON(REPORTS_KEY, next);
+  return next;
+}
+
+function countKey(movieId: string): string {
+  return `counts/${movieId}`;
+}
+
+export async function getDownloadCount(
+  movieId: string,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<number> {
+  const data = (await store.get(countKey(movieId), { type: 'json' })) as {
+    downloadCount?: number;
+  } | null;
+  return typeof data?.downloadCount === 'number' ? data.downloadCount : 0;
+}
+
+export async function incrementDownloadCount(
+  movieId: string,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<number> {
+  const current = await getDownloadCount(movieId, store);
+  const next = current + 1;
+  await store.setJSON(countKey(movieId), { downloadCount: next });
+  return next;
+}
+
+export async function getAllDownloadCounts(
+  movieIds: string[],
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<Record<string, number>> {
+  const entries = await Promise.all(
+    movieIds.map(async (id) => [id, await getDownloadCount(id, store)] as const),
+  );
+  return Object.fromEntries(entries);
+}
+
+/**
+ * Strips raw Google Drive mirror URLs from public catalog responses
+ * so visitors cannot bypass the 4-step download funnel.
+ */
+export function sanitizeMoviesForPublic(
+  movies: Movie[],
+  counts: Record<string, number>,
+): Movie[] {
+  return movies.map((movie) => ({
+    ...movie,
+    downloadCount: counts[movie.id] ?? movie.downloadCount ?? 0,
+    downloads: movie.downloads.map((dl) => ({
+      quality: dl.quality,
+      size: dl.size,
+      format: dl.format,
+    })),
+  }));
+}
