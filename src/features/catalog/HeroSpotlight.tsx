@@ -24,12 +24,9 @@ export function HeroSpotlight({
   const [isPaused, setIsPaused] = useState(false);
 
   const topTrending = useMemo(() => {
-    if (movies.length === 0) return [];
-    return [...movies]
-      .sort((a, b) => {
-        if (a.isTrending !== b.isTrending) return a.isTrending ? -1 : 1;
-        return b.downloadCount - a.downloadCount;
-      })
+    return movies
+      .filter((m) => m.isTrending)
+      .sort((a, b) => b.downloadCount - a.downloadCount)
       .slice(0, 10);
   }, [movies]);
 

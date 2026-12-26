@@ -15,8 +15,18 @@ import type {
 
 interface MovieFormProps {
   initialMovie?: Movie | null;
+  existingSlugs?: string[];
   onSave: (moviePayload: Partial<Movie>) => Promise<void>;
   onCancel: () => void;
+}
+
+function makeUniqueSlug(base: string, existingSlugs: string[]): string {
+  if (!existingSlugs.includes(base)) return base;
+  let counter = 2;
+  while (existingSlugs.includes(`${base}-${counter}`)) {
+    counter += 1;
+  }
+  return `${base}-${counter}`;
 }
 
 function toSlug(text: string): string {
@@ -34,7 +44,12 @@ const DEFAULT_DOWNLOAD: DownloadEntry = {
   mirrors: ['', ''],
 };
 
-export function MovieForm({ initialMovie, onSave, onCancel }: MovieFormProps) {
+export function MovieForm({
+  initialMovie,
+  existingSlugs = [],
+  onSave,
+  onCancel,
+}: MovieFormProps) {
   const isEditing = Boolean(initialMovie?.id);
   const [tmdbId, setTmdbId] = useState('');
   const [isAutoFilling, setIsAutoFilling] = useState(false);
@@ -87,7 +102,7 @@ export function MovieForm({ initialMovie, onSave, onCancel }: MovieFormProps) {
   const handleTitleChange = (val: string) => {
     setTitle(val);
     if (!slugManuallyEdited) {
-      setSlug(toSlug(`${val}-${releaseYear}`));
+      setSlug(makeUniqueSlug(toSlug(`${val}-${releaseYear}`), existingSlugs));
     }
   };
 
@@ -115,7 +130,12 @@ export function MovieForm({ initialMovie, onSave, onCancel }: MovieFormProps) {
       if (data.languages.length > 0) setLanguages(data.languages);
       if (data.notice) setAutoFillNotice(data.notice);
       if (!slugManuallyEdited) {
-        setSlug(toSlug(`${data.title}-${data.releaseYear}`));
+        setSlug(
+          makeUniqueSlug(
+            toSlug(`${data.title}-${data.releaseYear}`),
+            existingSlugs,
+          ),
+        );
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'TMDB auto-fill failed');

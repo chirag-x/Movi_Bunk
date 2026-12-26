@@ -286,6 +286,9 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
         {isFormOpen ? (
           <MovieForm
             initialMovie={editingMovie}
+            existingSlugs={movies
+              .filter((m) => m.id !== editingMovie?.id)
+              .map((m) => m.slug)}
             onSave={handleSave}
             onCancel={() => {
               setIsFormOpen(false);

@@ -145,11 +145,14 @@ export function validateAndNormalizeMovie(
   const slug = raw.slug?.trim() ? slugify(raw.slug) : slugify(`${title}-${releaseYear}`);
   if (!slug) throw new ValidationError('Could not generate a valid slug');
 
-  const duplicateSlug = existingMovies.some(
+  const duplicateMovie = existingMovies.find(
     (m) => m.slug === slug && m.id !== editingId,
   );
-  if (duplicateSlug) {
-    throw new ValidationError(`Slug "${slug}" is already in use`, 409);
+  if (duplicateMovie) {
+    throw new ValidationError(
+      `Slug "${slug}" is already used by "${duplicateMovie.title}". Change the Slug (URL) field (e.g. ${slug}-2) and try again.`,
+      409,
+    );
   }
 
   const existing = editingId

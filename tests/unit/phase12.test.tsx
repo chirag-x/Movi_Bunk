@@ -72,6 +72,9 @@ describe('Phase 12: Secret Admin Route, HeroSpotlight, Footer & Funnel Trust UI'
     );
     expect(screen.getByText('#2 Trending')).toBeInTheDocument();
 
+    // Only trending movies (3 in MOCK_MOVIES) appear in Trending tabs, not non-trending ones
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
+
     expect(
       screen.getByText(/Public Domain & Authorized Releases Only/i),
     ).toBeInTheDocument();
