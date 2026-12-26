@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Allow: /movie/
+Disallow: /dl/
+Disallow: /api/
+Disallow: /mb-portal-9x7k
+
+Sitemap: https://movibunk.netlify.app/sitemap.xml

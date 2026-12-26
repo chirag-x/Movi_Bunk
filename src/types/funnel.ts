@@ -7,6 +7,17 @@ export interface FunnelSettings {
   step2Seconds: number;
   step3Seconds: number;
   step4Seconds: number;
+  telegramUrl?: string;
+  whatsappUrl?: string;
+}
+
+export interface MovieRequest {
+  id: string;
+  title: string;
+  year?: string;
+  language?: string;
+  notes?: string;
+  createdAt: string;
 }
 
 export interface FunnelTokenPayload {
@@ -31,4 +42,11 @@ export interface FunnelCompleteResponse {
   quality: QualityOption;
   mirrorLabel: string;
   hasBackupMirror: boolean;
+}
+
+export interface AdConfig {
+  popunderUrl: string;
+  directLinkUrl: string;
+  socialBarScriptUrl: string;
+  popunderCooldownMinutes: number;
 }

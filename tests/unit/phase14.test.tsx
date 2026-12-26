@@ -1,0 +1,74 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { App } from '../../src/app/App';
+import { MOCK_MOVIES } from '../../src/data/mockMovies';
+import { triggerPopunderOnce } from '../../src/lib/adManager';
+import { ADMIN_ROUTE_PATH } from '../../src/lib/adminRoute';
+import * as adminService from '../../src/services/adminService';
+
+describe('Phase 14: Popunder Cooldown, AdSlots & Admin Analytics', () => {
+  afterEach(() => {
+    window.localStorage.clear();
+    vi.restoreAllMocks();
+  });
+
+  it('enforces popunder frequency cap (1 per cooldown window)', () => {
+    const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
+    const t0 = 1_700_000_000_000;
+
+    // First click triggers popunder
+    expect(triggerPopunderOnce('https://ads.example.com/pop', 15, t0)).toBe(
+      true,
+    );
+    expect(openSpy).toHaveBeenCalledTimes(1);
+
+    // Click 5 minutes later is blocked by 15-min cooldown
+    expect(
+      triggerPopunderOnce('https://ads.example.com/pop', 15, t0 + 5 * 60_000),
+    ).toBe(false);
+    expect(openSpy).toHaveBeenCalledTimes(1);
+
+    // Click 16 minutes later triggers again
+    expect(
+      triggerPopunderOnce('https://ads.example.com/pop', 15, t0 + 16 * 60_000),
+    ).toBe(true);
+    expect(openSpy).toHaveBeenCalledTimes(2);
+  });
+
+  it('renders Analytics Summary Card and Ad Monetization Settings in Admin', async () => {
+    vi.spyOn(adminService, 'checkAdminSession').mockResolvedValueOnce(true);
+    vi.spyOn(adminService, 'fetchAdminMovies').mockResolvedValueOnce(
+      MOCK_MOVIES,
+    );
+    vi.spyOn(adminService, 'fetchAdminReports').mockResolvedValueOnce([]);
+    vi.spyOn(adminService, 'fetchAdminAds').mockResolvedValueOnce({
+      popunderUrl: 'https://ads.example.com/pop',
+      directLinkUrl: 'https://ads.example.com/direct',
+      socialBarScriptUrl: '',
+      popunderCooldownMinutes: 20,
+    });
+
+    render(
+      <MemoryRouter initialEntries={[ADMIN_ROUTE_PATH]}>
+        <App />
+      </MemoryRouter>,
+    );
+
+    await waitFor(() => {
+      expect(
+        screen.getByLabelText('Popunder / OnClick URL (Adsterra / Monetag)'),
+      ).toHaveValue('https://ads.example.com/pop');
+    });
+
+    expect(
+      screen.getByRole('region', { name: 'Analytics Summary' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Total Catalog Movies')).toBeInTheDocument();
+    expect(screen.getByText('Total Downloads')).toBeInTheDocument();
+    expect(screen.getByText('Top 3 Most Downloaded')).toBeInTheDocument();
+    expect(
+      screen.getByText(/Ad Monetization Settings \(Zero-Redeploy\)/i),
+    ).toBeInTheDocument();
+  });
+});

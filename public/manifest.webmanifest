@@ -1,0 +1,17 @@
+{
+  "name": "MoviBunk — Movie Download Catalog",
+  "short_name": "MoviBunk",
+  "description": "Fast, clean HD & 4K movie download catalog with verified mirror links.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#E11D48",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

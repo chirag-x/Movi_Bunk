@@ -9,6 +9,7 @@ import {
 import { useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { AdSlot } from '../../components/AdSlot';
+import { triggerPopunderOnce, useAdConfig } from '../../lib/adManager';
 import { completeFunnel } from '../../services/funnelService';
 import type { FunnelCompleteResponse } from '../../types/funnel';
 import { FunnelLayout } from './FunnelLayout';
@@ -16,6 +17,7 @@ import { useStepCountdown } from './useStepCountdown';
 
 export function FunnelStep4Page() {
   const { token } = useParams<{ token: string }>();
+  const adConfig = useAdConfig();
   const { secondsLeft, isWaiting } = useStepCountdown(4);
   const [isLoading, setIsLoading] = useState(false);
   const [result, setResult] = useState<FunnelCompleteResponse | null>(null);
@@ -23,6 +25,10 @@ export function FunnelStep4Page() {
 
   const handleDownloadNow = async () => {
     if (!token || isWaiting || isLoading) return;
+    triggerPopunderOnce(
+      adConfig.popunderUrl,
+      adConfig.popunderCooldownMinutes,
+    );
     setIsLoading(true);
     setError(null);
     try {
@@ -113,6 +119,17 @@ export function FunnelStep4Page() {
               <ExternalLink className="h-5 w-5" aria-hidden="true" />
               Start File Download
             </a>
+            {adConfig.directLinkUrl && (
+              <a
+                href={adConfig.directLinkUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-[#27272A] px-6 py-3 text-sm font-semibold text-[#FAFAFA] transition-colors hover:border-[#E11D48] hover:bg-zinc-700"
+              >
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Fast Mirror (Sponsored)
+              </a>
+            )}
           </div>
         )}
 

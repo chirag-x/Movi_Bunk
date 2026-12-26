@@ -1,11 +1,15 @@
 import {
   AlertTriangle,
+  BarChart3,
   CheckCircle2,
   Clock,
   Copy,
   Download,
   Edit,
+  Flame,
   LogOut,
+  Megaphone,
+  MessageSquarePlus,
   Plus,
   Trash2,
   Upload,
@@ -16,17 +20,25 @@ import { BrandLogo } from '../../components/BrandLogo';
 import {
   createAdminMovie,
   deleteAdminMovie,
+  deleteAdminRequest,
+  fetchAdminAds,
   fetchAdminMovies,
   fetchAdminReports,
+  fetchAdminRequests,
   fetchAdminSettings,
   importAdminCatalog,
   logoutAdmin,
   resolveAdminReport,
+  updateAdminAds,
   updateAdminMovie,
   updateAdminSettings,
   type BrokenLinkReport,
 } from '../../services/adminService';
-import type { FunnelSettings } from '../../types/funnel';
+import type {
+  AdConfig,
+  FunnelSettings,
+  MovieRequest,
+} from '../../types/funnel';
 import type { Movie } from '../../types/movie';
 import { MovieForm } from './MovieForm';
 
@@ -40,6 +52,7 @@ const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 export function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [reports, setReports] = useState<BrokenLinkReport[]>([]);
+  const [requests, setRequests] = useState<MovieRequest[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -58,28 +71,55 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
     step2Seconds: 10,
     step3Seconds: 10,
     step4Seconds: 10,
+    telegramUrl: '',
+    whatsappUrl: '',
   });
   const [isSavingTimers, setIsSavingTimers] = useState(false);
+  const [adConfig, setAdConfig] = useState<AdConfig>({
+    popunderUrl: '',
+    directLinkUrl: '',
+    socialBarScriptUrl: '',
+    popunderCooldownMinutes: 15,
+  });
+  const [isSavingAds, setIsSavingAds] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
 
   const loadMovies = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const [moviesData, settingsData, reportsData] = await Promise.all([
-        fetchAdminMovies(),
-        fetchAdminSettings().catch(() => null),
-        fetchAdminReports().catch(() => []),
-      ]);
+      const [moviesData, settingsData, reportsData, adsData, requestsData] =
+        await Promise.all([
+          fetchAdminMovies(),
+          fetchAdminSettings().catch(() => null),
+          fetchAdminReports().catch(() => []),
+          fetchAdminAds().catch(() => null),
+          fetchAdminRequests().catch(() => []),
+        ]);
       setMovies(moviesData);
       setReports(reportsData);
+      setRequests(requestsData);
       if (settingsData) setTimerSettings(settingsData);
+      if (adsData) setAdConfig(adsData);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load catalog');
     } finally {
       setIsLoading(false);
     }
   }, []);
+
+  const totalDownloads = useMemo(
+    () => movies.reduce((sum, m) => sum + (m.downloadCount || 0), 0),
+    [movies],
+  );
+
+  const top3Downloaded = useMemo(
+    () =>
+      [...movies]
+        .sort((a, b) => (b.downloadCount || 0) - (a.downloadCount || 0))
+        .slice(0, 3),
+    [movies],
+  );
 
   const reportByMovieId = useMemo(
     () => new Map(reports.map((r) => [r.movieId, r])),
@@ -102,6 +142,21 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
       setError(err instanceof Error ? err.message : 'Failed to save timers');
     } finally {
       setIsSavingTimers(false);
+    }
+  };
+
+  const handleSaveAds = async (e: FormEvent) => {
+    e.preventDefault();
+    setIsSavingAds(true);
+    setError(null);
+    try {
+      const saved = await updateAdminAds(adConfig);
+      setAdConfig(saved);
+      setToast('Ad monetization settings saved (0 deploy credits used).');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save ad settings');
+    } finally {
+      setIsSavingAds(false);
     }
   };
 
@@ -133,9 +188,46 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
   };
 
   const handleResolveReport = async (movieId: string) => {
-    const next = await resolveAdminReport(movieId);
-    setReports(next);
-    setToast('Broken link alert resolved.');
+    try {
+      const next = await resolveAdminReport(movieId);
+      setReports(next);
+      setToast('Broken link report marked as resolved.');
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to resolve report');
+    }
+  };
+
+  const handleDeleteRequest = async (id: string) => {
+    try {
+      const next = await deleteAdminRequest(id);
+      setRequests(next);
+      setToast('Movie request dismissed.');
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to dismiss request',
+      );
+    }
+  };
+
+  const handleToggleTrending = async (movie: Movie) => {
+    try {
+      const nextTrending = !movie.isTrending;
+      await updateAdminMovie({ ...movie, isTrending: nextTrending });
+      setMovies((prev) =>
+        prev.map((m) =>
+          m.id === movie.id ? { ...m, isTrending: nextTrending } : m,
+        ),
+      );
+      setToast(
+        nextTrending
+          ? `Added "${movie.title}" to Trending.`
+          : `Removed "${movie.title}" from Trending.`,
+      );
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'Failed to toggle trending status',
+      );
+    }
   };
 
   const handleDelete = async (movie: Movie) => {
@@ -297,6 +389,54 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
           />
         ) : (
           <div className="space-y-6">
+            {/* Admin Analytics Summary Card */}
+            <section
+              aria-label="Analytics Summary"
+              className="grid gap-3 sm:grid-cols-3"
+            >
+              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4">
+                <p className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  <BarChart3 className="h-3.5 w-3.5 text-[#E11D48]" aria-hidden="true" />
+                  Total Catalog Movies
+                </p>
+                <p className="mt-2 font-mono text-2xl font-bold text-[#FAFAFA]">
+                  {movies.length}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  Total Downloads
+                </p>
+                <p className="mt-2 font-mono text-2xl font-bold text-[#10B981]">
+                  {totalDownloads}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-white/10 bg-[#18181B] p-4">
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#A1A1AA]">
+                  Top 3 Most Downloaded
+                </p>
+                {top3Downloaded.length === 0 ? (
+                  <p className="mt-2 text-xs text-[#A1A1AA]">No movies yet</p>
+                ) : (
+                  <ul className="mt-1.5 space-y-1 text-xs">
+                    {top3Downloaded.map((m, idx) => (
+                      <li
+                        key={m.id}
+                        className="flex items-center justify-between gap-2"
+                      >
+                        <span className="truncate text-[#FAFAFA]">
+                          {idx + 1}. {m.title}
+                        </span>
+                        <span className="shrink-0 font-mono text-[#A1A1AA]">
+                          {m.downloadCount}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+            </section>
+
             {/* Download Step Timer Settings */}
             <form
               onSubmit={handleSaveTimers}
@@ -348,7 +488,211 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
                   </div>
                 ))}
               </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="community-telegram-url"
+                    className="mb-1 block text-xs text-[#A1A1AA]"
+                  >
+                    Telegram Channel URL (Optional)
+                  </label>
+                  <input
+                    id="community-telegram-url"
+                    type="url"
+                    value={timerSettings.telegramUrl ?? ''}
+                    onChange={(e) =>
+                      setTimerSettings((prev) => ({
+                        ...prev,
+                        telegramUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://t.me/yourchannel"
+                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="community-whatsapp-url"
+                    className="mb-1 block text-xs text-[#A1A1AA]"
+                  >
+                    WhatsApp Channel URL (Optional)
+                  </label>
+                  <input
+                    id="community-whatsapp-url"
+                    type="url"
+                    value={timerSettings.whatsappUrl ?? ''}
+                    onChange={(e) =>
+                      setTimerSettings((prev) => ({
+                        ...prev,
+                        whatsappUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://whatsapp.com/channel/..."
+                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+                  />
+                </div>
+              </div>
             </form>
+
+            {/* Ad Monetization Settings (Popunder, Social Bar & Direct Link) */}
+            <form
+              onSubmit={handleSaveAds}
+              className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-5"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                  <Megaphone className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
+                  Ad Monetization Settings (Zero-Redeploy)
+                </h2>
+                <button
+                  type="submit"
+                  disabled={isSavingAds}
+                  className="rounded-xl bg-[#27272A] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition-colors hover:bg-[#E11D48] disabled:opacity-60"
+                >
+                  {isSavingAds ? 'Saving...' : 'Save Ad Settings'}
+                </button>
+              </div>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="ad-popunder-url"
+                    className="mb-1 block text-xs text-[#A1A1AA]"
+                  >
+                    Popunder / OnClick URL (Adsterra / Monetag)
+                  </label>
+                  <input
+                    id="ad-popunder-url"
+                    type="url"
+                    value={adConfig.popunderUrl}
+                    onChange={(e) =>
+                      setAdConfig((prev) => ({
+                        ...prev,
+                        popunderUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://..."
+                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="ad-direct-link"
+                    className="mb-1 block text-xs text-[#A1A1AA]"
+                  >
+                    Step 4 Direct Link / Smartlink URL
+                  </label>
+                  <input
+                    id="ad-direct-link"
+                    type="url"
+                    value={adConfig.directLinkUrl}
+                    onChange={(e) =>
+                      setAdConfig((prev) => ({
+                        ...prev,
+                        directLinkUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://..."
+                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="ad-social-bar"
+                    className="mb-1 block text-xs text-[#A1A1AA]"
+                  >
+                    Social Bar / In-Page Push Script URL (.js)
+                  </label>
+                  <input
+                    id="ad-social-bar"
+                    type="url"
+                    value={adConfig.socialBarScriptUrl}
+                    onChange={(e) =>
+                      setAdConfig((prev) => ({
+                        ...prev,
+                        socialBarScriptUrl: e.target.value,
+                      }))
+                    }
+                    placeholder="https://.../invoke.js"
+                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+                  />
+                </div>
+                <div>
+                  <label
+                    htmlFor="ad-cooldown"
+                    className="mb-1 block text-xs text-[#A1A1AA]"
+                  >
+                    Popunder Cooldown (Minutes)
+                  </label>
+                  <input
+                    id="ad-cooldown"
+                    type="number"
+                    min={1}
+                    max={1440}
+                    value={adConfig.popunderCooldownMinutes}
+                    onChange={(e) =>
+                      setAdConfig((prev) => ({
+                        ...prev,
+                        popunderCooldownMinutes: Number(e.target.value),
+                      }))
+                    }
+                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+                  />
+                </div>
+              </div>
+            </form>
+
+            {/* User Movie Requests */}
+            {requests.length > 0 && (
+              <section
+                aria-label="User Movie Requests"
+                className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-5"
+              >
+                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#FAFAFA]">
+                  <MessageSquarePlus
+                    className="h-4 w-4 text-emerald-400"
+                    aria-hidden="true"
+                  />
+                  Movie Requests ({requests.length})
+                </h2>
+                <ul className="mt-3 divide-y divide-white/5">
+                  {requests.map((reqItem) => (
+                    <li
+                      key={reqItem.id}
+                      className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-xs"
+                    >
+                      <div>
+                        <span className="font-semibold text-[#FAFAFA]">
+                          {reqItem.title}
+                        </span>
+                        {reqItem.year && (
+                          <span className="ml-2 font-mono text-[#A1A1AA]">
+                            ({reqItem.year})
+                          </span>
+                        )}
+                        {reqItem.language && (
+                          <span className="ml-2 rounded-md bg-white/5 px-1.5 py-0.5 text-[11px] text-[#A1A1AA]">
+                            {reqItem.language}
+                          </span>
+                        )}
+                        {reqItem.notes && (
+                          <p className="mt-0.5 text-[11px] text-[#A1A1AA]">
+                            {reqItem.notes}
+                          </p>
+                        )}
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeleteRequest(reqItem.id)}
+                        aria-label={`Dismiss request ${reqItem.title}`}
+                        className="rounded-lg border border-white/10 px-2.5 py-1 text-[11px] font-medium text-[#A1A1AA] hover:border-red-500/40 hover:text-red-300"
+                      >
+                        Dismiss
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
 
             <div className="flex flex-wrap items-center justify-between gap-3">
               <input
@@ -425,6 +769,24 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
                                   <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
                                 </button>
                               )}
+                              <button
+                                type="button"
+                                onClick={() => handleToggleTrending(movie)}
+                                aria-label={`Toggle trending for ${movie.title}`}
+                                aria-pressed={Boolean(movie.isTrending)}
+                                title={
+                                  movie.isTrending
+                                    ? 'Remove from Trending'
+                                    : 'Mark as Trending'
+                                }
+                                className={`rounded-lg p-1.5 transition-colors ${
+                                  movie.isTrending
+                                    ? 'bg-[#E11D48]/15 text-[#E11D48]'
+                                    : 'text-[#A1A1AA] hover:bg-[#27272A] hover:text-[#FAFAFA]'
+                                }`}
+                              >
+                                <Flame className="h-4 w-4" aria-hidden="true" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleClone(movie)}

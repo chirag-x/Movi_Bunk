@@ -82,7 +82,7 @@ describe('Phase 11: Trending Carousel, Custom Filter UI & Admin Timer Settings',
       store,
     );
     expect(publicRes.status).toBe(200);
-    expect(await publicRes.json()).toEqual({
+    expect(await publicRes.json()).toMatchObject({
       step1Seconds: 15,
       step2Seconds: 12,
       step3Seconds: 8,

@@ -19,7 +19,7 @@ describe('Phase 3: Movie Details Page & Screenshot Lightbox', () => {
     expect(screen.getByText('Ian Hubert • Derek de Lint • Sergio Hasselbaink • Vanja Rukavina')).toBeInTheDocument();
     expect(screen.getByText('Download 1080p')).toBeInTheDocument();
     expect(screen.getByText('Related Titles')).toBeInTheDocument();
-    expect(screen.getAllByLabelText('Sponsored advertisement')).toHaveLength(2);
+    expect(screen.getAllByLabelText('Sponsored advertisement')).toHaveLength(3);
   });
 
   it('opens screenshot lightbox, navigates with keyboard, and closes on Escape', () => {

@@ -1,5 +1,9 @@
 import { getStore } from '@netlify/blobs';
-import type { FunnelSettings } from '../../../src/types/funnel';
+import type {
+  AdConfig,
+  FunnelSettings,
+  MovieRequest,
+} from '../../../src/types/funnel';
 import type { Movie } from '../../../src/types/movie';
 
 export interface BlobStoreAdapter {
@@ -11,6 +15,15 @@ const STORE_NAME = 'movies-catalog';
 const CATALOG_KEY = 'catalog.json';
 const SETTINGS_KEY = 'settings.json';
 const REPORTS_KEY = 'reports.json';
+const REQUESTS_KEY = 'requests.json';
+const ADS_KEY = 'ads.json';
+
+export const DEFAULT_AD_CONFIG: AdConfig = {
+  popunderUrl: '',
+  directLinkUrl: '',
+  socialBarScriptUrl: '',
+  popunderCooldownMinutes: 15,
+};
 
 export interface BrokenLinkReport {
   movieId: string;
@@ -25,6 +38,8 @@ export const DEFAULT_FUNNEL_SETTINGS: FunnelSettings = {
   step2Seconds: 10,
   step3Seconds: 10,
   step4Seconds: 10,
+  telegramUrl: '',
+  whatsappUrl: '',
 };
 
 export function getCatalogStore(): BlobStoreAdapter {
@@ -66,6 +81,8 @@ export async function getFunnelSettings(
     step2Seconds: clamp(data.step2Seconds, DEFAULT_FUNNEL_SETTINGS.step2Seconds),
     step3Seconds: clamp(data.step3Seconds, DEFAULT_FUNNEL_SETTINGS.step3Seconds),
     step4Seconds: clamp(data.step4Seconds, DEFAULT_FUNNEL_SETTINGS.step4Seconds),
+    telegramUrl: typeof data.telegramUrl === 'string' ? data.telegramUrl : '',
+    whatsappUrl: typeof data.whatsappUrl === 'string' ? data.whatsappUrl : '',
   };
 }
 
@@ -111,6 +128,78 @@ export async function clearReport(
   const next = reports.filter((r) => r.movieId !== movieId);
   await store.setJSON(REPORTS_KEY, next);
   return next;
+}
+
+export async function getMovieRequests(
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<MovieRequest[]> {
+  const data = await store.get(REQUESTS_KEY, { type: 'json' });
+  return Array.isArray(data) ? (data as MovieRequest[]) : [];
+}
+
+export async function addMovieRequest(
+  input: {
+    title: string;
+    year?: string;
+    language?: string;
+    notes?: string;
+  },
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<MovieRequest[]> {
+  const requests = await getMovieRequests(store);
+  const entry: MovieRequest = {
+    id: `req-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    title: input.title,
+    year: input.year || undefined,
+    language: input.language || undefined,
+    notes: input.notes || undefined,
+    createdAt: new Date().toISOString(),
+  };
+  const next = [entry, ...requests].slice(0, 200);
+  await store.setJSON(REQUESTS_KEY, next);
+  return next;
+}
+
+export async function deleteMovieRequest(
+  id: string,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<MovieRequest[]> {
+  const requests = await getMovieRequests(store);
+  const next = requests.filter((r) => r.id !== id);
+  await store.setJSON(REQUESTS_KEY, next);
+  return next;
+}
+
+export async function getAdConfig(
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<AdConfig> {
+  const data = (await store.get(ADS_KEY, {
+    type: 'json',
+  })) as Partial<AdConfig> | null;
+  if (!data || typeof data !== 'object') {
+    return { ...DEFAULT_AD_CONFIG };
+  }
+  const cooldown = Number(data.popunderCooldownMinutes);
+  return {
+    popunderUrl: typeof data.popunderUrl === 'string' ? data.popunderUrl : '',
+    directLinkUrl:
+      typeof data.directLinkUrl === 'string' ? data.directLinkUrl : '',
+    socialBarScriptUrl:
+      typeof data.socialBarScriptUrl === 'string'
+        ? data.socialBarScriptUrl
+        : '',
+    popunderCooldownMinutes:
+      Number.isFinite(cooldown) && cooldown >= 1 && cooldown <= 1440
+        ? Math.floor(cooldown)
+        : DEFAULT_AD_CONFIG.popunderCooldownMinutes,
+  };
+}
+
+export async function saveAdConfig(
+  config: AdConfig,
+  store: BlobStoreAdapter = getCatalogStore(),
+): Promise<void> {
+  await store.setJSON(ADS_KEY, config);
 }
 
 function countKey(movieId: string): string {

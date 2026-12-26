@@ -1,4 +1,10 @@
-import { HelpCircle, Search, SlidersHorizontal, X } from 'lucide-react';
+import {
+  HelpCircle,
+  MessageSquarePlus,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import type { Movie } from '../types/movie';
@@ -12,6 +18,7 @@ interface NavbarProps {
   isFilterDrawerOpen: boolean;
   onToggleFilterDrawer: () => void;
   onOpenHowToDownload?: () => void;
+  onOpenRequestMovie?: () => void;
 }
 
 export function Navbar({
@@ -22,6 +29,7 @@ export function Navbar({
   isFilterDrawerOpen,
   onToggleFilterDrawer,
   onOpenHowToDownload,
+  onOpenRequestMovie,
 }: NavbarProps) {
   const navigate = useNavigate();
   const [debouncedQuery, setDebouncedQuery] = useState(searchQuery);
@@ -102,7 +110,7 @@ export function Navbar({
             />
             <input
               ref={searchInputRef}
-              type="search"
+              type="text"
               value={searchQuery}
               onChange={(e) => {
                 onSearchChange(e.target.value);
@@ -186,6 +194,21 @@ export function Navbar({
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
+          {onOpenRequestMovie && (
+            <button
+              type="button"
+              onClick={onOpenRequestMovie}
+              aria-label="Request a movie"
+              className="flex h-10 items-center gap-1.5 rounded-xl border border-white/10 bg-[#18181B] px-3 text-xs font-medium text-[#A1A1AA] transition-colors hover:bg-[#27272A] hover:text-[#FAFAFA]"
+            >
+              <MessageSquarePlus
+                className="h-4 w-4 text-emerald-400"
+                aria-hidden="true"
+              />
+              <span className="hidden lg:inline">Request Movie</span>
+            </button>
+          )}
+
           {onOpenHowToDownload && (
             <button
               type="button"

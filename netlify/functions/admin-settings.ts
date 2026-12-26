@@ -15,6 +15,15 @@ function validateSeconds(val: unknown, label: string): number {
   return Math.floor(n);
 }
 
+function validateOptionalHttpsUrl(val: unknown, label: string): string {
+  if (typeof val !== 'string' || val.trim() === '') return '';
+  const trimmed = val.trim();
+  if (!trimmed.startsWith('https://')) {
+    throw new Error(`${label} must start with https://`);
+  }
+  return trimmed;
+}
+
 export async function handleAdminSettings(
   req: Request,
   options?: { store?: BlobStoreAdapter; secret?: string; nowMs?: number },
@@ -34,6 +43,14 @@ export async function handleAdminSettings(
         step2Seconds: validateSeconds(body.step2Seconds, 'Step 2 timer'),
         step3Seconds: validateSeconds(body.step3Seconds, 'Step 3 timer'),
         step4Seconds: validateSeconds(body.step4Seconds, 'Step 4 timer'),
+        telegramUrl: validateOptionalHttpsUrl(
+          body.telegramUrl,
+          'Telegram Channel URL',
+        ),
+        whatsappUrl: validateOptionalHttpsUrl(
+          body.whatsappUrl,
+          'WhatsApp Channel URL',
+        ),
       };
       await saveFunnelSettings(next, options?.store);
       return Response.json(next, { status: 200 });

@@ -17,7 +17,9 @@ import { HowToDownloadModal } from '../../components/HowToDownloadModal';
 import { NotFoundPage } from '../../components/NotFoundPage';
 import { PosterCard } from '../../components/PosterCard';
 import { ScreenshotLightbox } from '../../components/ScreenshotLightbox';
+import { triggerPopunderOnce, useAdConfig } from '../../lib/adManager';
 import { recordRecentlyViewed } from '../../lib/recentlyViewed';
+import { buildMovieJsonLd, usePageSeo } from '../../lib/seo';
 import { useMovies } from '../../lib/useMovies';
 import { startFunnel } from '../../services/funnelService';
 import type { Movie, QualityOption } from '../../types/movie';
@@ -60,6 +62,7 @@ export function MovieDetailPage() {
   const { slug } = useParams<{ slug: string }>();
   const navigate = useNavigate();
   const { movies, isLoading } = useMovies();
+  const adConfig = useAdConfig();
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
   const [startingQuality, setStartingQuality] = useState<QualityOption | null>(
     null,
@@ -74,13 +77,33 @@ export function MovieDetailPage() {
     [movies, slug],
   );
 
+  const origin =
+    typeof window !== 'undefined' && window.location.origin.startsWith('http')
+      ? window.location.origin
+      : 'https://movibunk.netlify.app';
+  const canonicalUrl = movie ? `${origin}/movie/${movie.slug}` : undefined;
+  const movieJsonLd = useMemo(
+    () =>
+      movie && canonicalUrl
+        ? buildMovieJsonLd(movie, canonicalUrl, origin)
+        : undefined,
+    [movie, canonicalUrl, origin],
+  );
+
+  usePageSeo({
+    title: movie
+      ? `${movie.title} (${movie.releaseYear}) — MoviBunk`
+      : 'MoviBunk — Movie Download Catalog',
+    description: movie
+      ? `${movie.title} (${movie.releaseYear}) — ${movie.synopsis}`.slice(0, 160)
+      : undefined,
+    canonicalUrl,
+    jsonLd: movieJsonLd,
+  });
+
   useEffect(() => {
     if (!movie) return;
-    document.title = `${movie.title} (${movie.releaseYear}) — MoviBunk`;
     recordRecentlyViewed(movie.id);
-    return () => {
-      document.title = 'MoviBunk — Movie Download Catalog';
-    };
   }, [movie]);
 
   const handleShare = async () => {
@@ -142,6 +165,10 @@ export function MovieDetailPage() {
 
   const handleStartFunnel = async (quality: QualityOption) => {
     if (startingQuality) return;
+    triggerPopunderOnce(
+      adConfig.popunderUrl,
+      adConfig.popunderCooldownMinutes,
+    );
     setStartingQuality(quality);
     setFunnelError(null);
     try {
@@ -234,6 +261,13 @@ export function MovieDetailPage() {
                   <span className="flex items-center gap-1 uppercase">
                     <Languages className="h-3.5 w-3.5" aria-hidden="true" />
                     {movie.languages.join(', ')}
+                  </span>
+                  <span
+                    data-testid="live-download-badge"
+                    className="inline-flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-xs font-semibold text-emerald-300"
+                  >
+                    <Download className="h-3 w-3" aria-hidden="true" />
+                    {(movie.downloadCount ?? 0).toLocaleString()}+ Downloads
                   </span>
                 </div>
               </div>
@@ -412,6 +446,8 @@ export function MovieDetailPage() {
 
           <AdSlot slotId="step1-native" variant="native" className="mt-6" />
         </section>
+
+        <AdSlot slotId="movie-related-native" variant="native" className="mt-8" />
 
         {/* Related Movies */}
         {relatedMovies.length > 0 && (

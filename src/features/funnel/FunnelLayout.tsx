@@ -2,8 +2,11 @@ import { ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { BrandLogo } from '../../components/BrandLogo';
+import { AdSlot } from '../../components/AdSlot';
 import { Footer } from '../../components/Footer';
 import { HowToDownloadModal } from '../../components/HowToDownloadModal';
+import { useAdConfig } from '../../lib/adManager';
+import { usePageSeo } from '../../lib/seo';
 import type { FunnelStep, FunnelTokenPayload } from '../../types/funnel';
 
 interface FunnelLayoutProps {
@@ -42,6 +45,11 @@ export function FunnelLayout({
   const { token } = useParams<{ token: string }>();
   const fileInfo = decodeTokenDisplay(token);
   const [isHowToOpen, setIsHowToOpen] = useState(false);
+  useAdConfig();
+  usePageSeo({
+    title: `Step ${step} of 4 — ${title} | MoviBunk`,
+    noIndex: true,
+  });
 
   return (
     <div className="flex min-h-screen flex-col bg-[#09090B] bg-[radial-gradient(ellipse_at_top,_rgba(225,29,72,0.16),_transparent_58%)] text-[#FAFAFA]">
@@ -132,6 +140,12 @@ export function FunnelLayout({
         </div>
 
         {children}
+
+        <AdSlot
+          slotId={`step${step}-sticky-bottom`}
+          variant="sticky-bottom"
+          className="mt-6"
+        />
       </main>
 
       <Footer onOpenHowToDownload={() => setIsHowToOpen(true)} />

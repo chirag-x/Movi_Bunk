@@ -1,5 +1,5 @@
 const STORAGE_KEY = 'movibunk_recently_viewed';
-const MAX_ITEMS = 6;
+const MAX_ITEMS = 7;
 
 export function getRecentlyViewedIds(): string[] {
   try {

@@ -1,4 +1,4 @@
-import type { FunnelSettings } from '../types/funnel';
+import type { AdConfig, FunnelSettings, MovieRequest } from '../types/funnel';
 import type { Movie } from '../types/movie';
 
 async function parseApiResponse<T>(res: Response): Promise<T> {
@@ -157,4 +157,37 @@ export async function fetchTmdbMovie(
     { credentials: 'include' },
   );
   return parseApiResponse<TmdbAutofillData>(res);
+}
+
+export async function fetchAdminAds(): Promise<AdConfig> {
+  const res = await fetch('/api/admin-ads', { credentials: 'include' });
+  return parseApiResponse<AdConfig>(res);
+}
+
+export async function updateAdminAds(config: AdConfig): Promise<AdConfig> {
+  const res = await fetch('/api/admin-ads', {
+    method: 'PUT',
+    credentials: 'include',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(config),
+  });
+  return parseApiResponse<AdConfig>(res);
+}
+
+export async function fetchAdminRequests(): Promise<MovieRequest[]> {
+  const res = await fetch('/api/admin-requests', { credentials: 'include' });
+  return parseApiResponse<MovieRequest[]>(res);
+}
+
+export async function deleteAdminRequest(
+  id: string,
+): Promise<MovieRequest[]> {
+  const res = await fetch(
+    `/api/admin-requests?id=${encodeURIComponent(id)}`,
+    {
+      method: 'DELETE',
+      credentials: 'include',
+    },
+  );
+  return parseApiResponse<MovieRequest[]>(res);
 }

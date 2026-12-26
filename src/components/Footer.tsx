@@ -13,7 +13,7 @@ export function Footer({ onOpenHowToDownload }: FooterProps) {
         <div>
           <BrandLogo size="sm" />
           <p className="mt-1 text-xs text-[#A1A1AA]">
-            Fast, dark-mode movie discovery &amp; direct downloads.
+            Fast, global HD &amp; 4K movie discovery across Hollywood, Bollywood, South Indian &amp; Dual Audio releases.
           </p>
         </div>
 
