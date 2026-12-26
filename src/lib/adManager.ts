@@ -4,28 +4,44 @@ import type { AdConfig } from '../types/funnel';
 const POPUNDER_STORAGE_KEY = 'movibunk_last_popunder';
 
 export const EMPTY_AD_CONFIG: AdConfig = {
+  adsEnabled: true,
   popunderUrl: '',
   directLinkUrl: '',
   socialBarScriptUrl: '',
   popunderCooldownMinutes: 15,
+  slots: {},
 };
+
+let cachedAdConfig: AdConfig | null = null;
+let inFlightAdFetch: Promise<AdConfig> | null = null;
 
 export async function fetchAdConfig(): Promise<AdConfig> {
   if (import.meta.env.MODE === 'test') {
     return EMPTY_AD_CONFIG;
   }
-  try {
-    const res = await fetch('/api/ads', {
-      headers: { Accept: 'application/json' },
-    });
-    const contentType = res.headers.get('content-type') ?? '';
-    if (!res.ok || !contentType.includes('application/json')) {
+  if (cachedAdConfig) return cachedAdConfig;
+  if (inFlightAdFetch) return inFlightAdFetch;
+
+  inFlightAdFetch = (async () => {
+    try {
+      const res = await fetch('/api/ads', {
+        headers: { Accept: 'application/json' },
+      });
+      const contentType = res.headers.get('content-type') ?? '';
+      if (!res.ok || !contentType.includes('application/json')) {
+        return EMPTY_AD_CONFIG;
+      }
+      const parsed = (await res.json()) as AdConfig;
+      cachedAdConfig = parsed;
+      return parsed;
+    } catch {
       return EMPTY_AD_CONFIG;
+    } finally {
+      inFlightAdFetch = null;
     }
-    return (await res.json()) as AdConfig;
-  } catch {
-    return EMPTY_AD_CONFIG;
-  }
+  })();
+
+  return inFlightAdFetch;
 }
 
 export function triggerPopunderOnce(
@@ -62,6 +78,7 @@ export function useAdConfig(): AdConfig {
   }, []);
 
   useEffect(() => {
+    if (config.adsEnabled === false) return;
     const src = config.socialBarScriptUrl;
     if (!src || !src.startsWith('https://')) return;
     if (document.querySelector(`script[data-movibunk-ad="${src}"]`)) return;
@@ -71,7 +88,7 @@ export function useAdConfig(): AdConfig {
     script.async = true;
     script.dataset.movibunkAd = src;
     document.body.appendChild(script);
-  }, [config.socialBarScriptUrl]);
+  }, [config.adsEnabled, config.socialBarScriptUrl]);
 
   return config;
 }

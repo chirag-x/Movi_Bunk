@@ -44,9 +44,18 @@ export interface FunnelCompleteResponse {
   hasBackupMirror: boolean;
 }
 
+export interface AdSlotConfig {
+  enabled: boolean;
+  scriptUrl?: string;
+  imageUrl?: string;
+  clickUrl?: string;
+}
+
 export interface AdConfig {
+  adsEnabled?: boolean;
   popunderUrl: string;
   directLinkUrl: string;
   socialBarScriptUrl: string;
   popunderCooldownMinutes: number;
+  slots?: Record<string, AdSlotConfig>;
 }

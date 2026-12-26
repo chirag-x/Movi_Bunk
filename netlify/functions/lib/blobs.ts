@@ -1,6 +1,7 @@
 import { getStore } from '@netlify/blobs';
 import type {
   AdConfig,
+  AdSlotConfig,
   FunnelSettings,
   MovieRequest,
 } from '../../../src/types/funnel';
@@ -19,10 +20,12 @@ const REQUESTS_KEY = 'requests.json';
 const ADS_KEY = 'ads.json';
 
 export const DEFAULT_AD_CONFIG: AdConfig = {
+  adsEnabled: true,
   popunderUrl: '',
   directLinkUrl: '',
   socialBarScriptUrl: '',
   popunderCooldownMinutes: 15,
+  slots: {},
 };
 
 export interface BrokenLinkReport {
@@ -180,7 +183,23 @@ export async function getAdConfig(
     return { ...DEFAULT_AD_CONFIG };
   }
   const cooldown = Number(data.popunderCooldownMinutes);
+  const rawSlots =
+    data.slots && typeof data.slots === 'object'
+      ? (data.slots as Record<string, Partial<AdSlotConfig>>)
+      : {};
+  const slots: Record<string, AdSlotConfig> = {};
+  for (const [key, val] of Object.entries(rawSlots)) {
+    if (val && typeof val === 'object') {
+      slots[key] = {
+        enabled: val.enabled !== false,
+        scriptUrl: typeof val.scriptUrl === 'string' ? val.scriptUrl : '',
+        imageUrl: typeof val.imageUrl === 'string' ? val.imageUrl : '',
+        clickUrl: typeof val.clickUrl === 'string' ? val.clickUrl : '',
+      };
+    }
+  }
   return {
+    adsEnabled: data.adsEnabled !== false,
     popunderUrl: typeof data.popunderUrl === 'string' ? data.popunderUrl : '',
     directLinkUrl:
       typeof data.directLinkUrl === 'string' ? data.directLinkUrl : '',
@@ -192,6 +211,7 @@ export async function getAdConfig(
       Number.isFinite(cooldown) && cooldown >= 1 && cooldown <= 1440
         ? Math.floor(cooldown)
         : DEFAULT_AD_CONFIG.popunderCooldownMinutes,
+    slots,
   };
 }
 

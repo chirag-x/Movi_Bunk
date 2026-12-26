@@ -6,7 +6,9 @@ import {
   Copy,
   Download,
   Edit,
+  Film,
   Flame,
+  LayoutDashboard,
   LogOut,
   Megaphone,
   MessageSquarePlus,
@@ -40,7 +42,10 @@ import type {
   MovieRequest,
 } from '../../types/funnel';
 import type { Movie } from '../../types/movie';
+import { AdminAdsManager } from './AdminAdsManager';
 import { MovieForm } from './MovieForm';
+
+type AdminTab = 'dashboard' | 'movies' | 'ads';
 
 interface AdminDashboardProps {
   onLogout: () => void;
@@ -53,6 +58,7 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
   const [movies, setMovies] = useState<Movie[]>([]);
   const [reports, setReports] = useState<BrokenLinkReport[]>([]);
   const [requests, setRequests] = useState<MovieRequest[]>([]);
+  const [activeTab, setActiveTab] = useState<AdminTab>('dashboard');
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
@@ -76,10 +82,12 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
   });
   const [isSavingTimers, setIsSavingTimers] = useState(false);
   const [adConfig, setAdConfig] = useState<AdConfig>({
+    adsEnabled: true,
     popunderUrl: '',
     directLinkUrl: '',
     socialBarScriptUrl: '',
     popunderCooldownMinutes: 15,
+    slots: {},
   });
   const [isSavingAds, setIsSavingAds] = useState(false);
   const importInputRef = useRef<HTMLInputElement>(null);
@@ -325,6 +333,7 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
             <button
               type="button"
               onClick={() => {
+                setActiveTab('movies');
                 setEditingMovie(null);
                 setIsFormOpen(true);
               }}
@@ -343,6 +352,55 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
             </button>
           </div>
         </div>
+
+        <nav
+          aria-label="Admin navigation"
+          className="mx-auto flex max-w-6xl items-center gap-2 border-t border-white/5 px-4 py-2.5"
+        >
+          {(
+            [
+              {
+                id: 'dashboard',
+                label: 'Dashboard',
+                icon: LayoutDashboard,
+              },
+              {
+                id: 'movies',
+                label: `Movies (${movies.length})`,
+                icon: Film,
+              },
+              {
+                id: 'ads',
+                label: 'Ads',
+                icon: Megaphone,
+              },
+            ] as const
+          ).map(({ id, label, icon: Icon }) => {
+            const isActive = activeTab === id;
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => {
+                  setActiveTab(id);
+                  if (id !== 'movies') {
+                    setIsFormOpen(false);
+                    setEditingMovie(null);
+                  }
+                }}
+                aria-current={isActive ? 'page' : undefined}
+                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-xs font-semibold transition-colors ${
+                  isActive
+                    ? 'bg-[#E11D48] text-white shadow-sm'
+                    : 'bg-[#27272A]/60 text-[#A1A1AA] hover:bg-[#27272A] hover:text-[#FAFAFA]'
+                }`}
+              >
+                <Icon className="h-3.5 w-3.5" aria-hidden="true" />
+                {label}
+              </button>
+            );
+          })}
+        </nav>
       </header>
 
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
@@ -387,7 +445,14 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
               setEditingMovie(null);
             }}
           />
-        ) : (
+        ) : activeTab === 'ads' ? (
+          <AdminAdsManager
+            adConfig={adConfig}
+            isSaving={isSavingAds}
+            onChange={setAdConfig}
+            onSave={handleSaveAds}
+          />
+        ) : activeTab === 'dashboard' ? (
           <div className="space-y-6">
             {/* Admin Analytics Summary Card */}
             <section
@@ -534,113 +599,6 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </div>
             </form>
 
-            {/* Ad Monetization Settings (Popunder, Social Bar & Direct Link) */}
-            <form
-              onSubmit={handleSaveAds}
-              className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-5"
-            >
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#FAFAFA]">
-                  <Megaphone className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-                  Ad Monetization Settings (Zero-Redeploy)
-                </h2>
-                <button
-                  type="submit"
-                  disabled={isSavingAds}
-                  className="rounded-xl bg-[#27272A] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition-colors hover:bg-[#E11D48] disabled:opacity-60"
-                >
-                  {isSavingAds ? 'Saving...' : 'Save Ad Settings'}
-                </button>
-              </div>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <div>
-                  <label
-                    htmlFor="ad-popunder-url"
-                    className="mb-1 block text-xs text-[#A1A1AA]"
-                  >
-                    Popunder / OnClick URL (Adsterra / Monetag)
-                  </label>
-                  <input
-                    id="ad-popunder-url"
-                    type="url"
-                    value={adConfig.popunderUrl}
-                    onChange={(e) =>
-                      setAdConfig((prev) => ({
-                        ...prev,
-                        popunderUrl: e.target.value,
-                      }))
-                    }
-                    placeholder="https://..."
-                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="ad-direct-link"
-                    className="mb-1 block text-xs text-[#A1A1AA]"
-                  >
-                    Step 4 Direct Link / Smartlink URL
-                  </label>
-                  <input
-                    id="ad-direct-link"
-                    type="url"
-                    value={adConfig.directLinkUrl}
-                    onChange={(e) =>
-                      setAdConfig((prev) => ({
-                        ...prev,
-                        directLinkUrl: e.target.value,
-                      }))
-                    }
-                    placeholder="https://..."
-                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="ad-social-bar"
-                    className="mb-1 block text-xs text-[#A1A1AA]"
-                  >
-                    Social Bar / In-Page Push Script URL (.js)
-                  </label>
-                  <input
-                    id="ad-social-bar"
-                    type="url"
-                    value={adConfig.socialBarScriptUrl}
-                    onChange={(e) =>
-                      setAdConfig((prev) => ({
-                        ...prev,
-                        socialBarScriptUrl: e.target.value,
-                      }))
-                    }
-                    placeholder="https://.../invoke.js"
-                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
-                  />
-                </div>
-                <div>
-                  <label
-                    htmlFor="ad-cooldown"
-                    className="mb-1 block text-xs text-[#A1A1AA]"
-                  >
-                    Popunder Cooldown (Minutes)
-                  </label>
-                  <input
-                    id="ad-cooldown"
-                    type="number"
-                    min={1}
-                    max={1440}
-                    value={adConfig.popunderCooldownMinutes}
-                    onChange={(e) =>
-                      setAdConfig((prev) => ({
-                        ...prev,
-                        popunderCooldownMinutes: Number(e.target.value),
-                      }))
-                    }
-                    className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
-                  />
-                </div>
-              </div>
-            </form>
-
             {/* User Movie Requests */}
             {requests.length > 0 && (
               <section
@@ -693,7 +651,9 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
                 </ul>
               </section>
             )}
-
+          </div>
+        ) : (
+          <div className="space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <input
                 type="search"

@@ -132,12 +132,6 @@ export function FunnelStep3Page() {
           </span>
         </button>
       </div>
-
-      <AdSlot
-        slotId="step3-sticky-bottom"
-        variant="sticky-bottom"
-        className="mt-8"
-      />
     </FunnelLayout>
   );
 }

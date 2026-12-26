@@ -106,9 +106,14 @@ describe('Phase 13: HowToDownloadModal, / Shortcut, Recently Viewed, Share & Adm
     );
 
     await waitFor(() => {
+      expect(screen.getByText(/over 7 days since your last backup/i)).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /^Movies/i }));
+
+    await waitFor(() => {
       expect(screen.getByText(/Reported \(2\)/i)).toBeInTheDocument();
     });
-    expect(screen.getByText(/over 7 days since your last backup/i)).toBeInTheDocument();
 
     // Clone movie opens form pre-filled with (Copy)
     fireEvent.click(

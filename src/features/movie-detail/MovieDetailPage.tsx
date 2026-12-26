@@ -165,10 +165,12 @@ export function MovieDetailPage() {
 
   const handleStartFunnel = async (quality: QualityOption) => {
     if (startingQuality) return;
-    triggerPopunderOnce(
-      adConfig.popunderUrl,
-      adConfig.popunderCooldownMinutes,
-    );
+    if (adConfig.adsEnabled !== false) {
+      triggerPopunderOnce(
+        adConfig.popunderUrl,
+        adConfig.popunderCooldownMinutes,
+      );
+    }
     setStartingQuality(quality);
     setFunnelError(null);
     try {
@@ -221,7 +223,7 @@ export function MovieDetailPage() {
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6">
-        <AdSlot slotId="step1-top-banner" variant="banner" className="mb-6" />
+        <AdSlot slotId="movie-top-banner" variant="banner" className="mb-6" />
 
         {/* Hero Banner */}
         <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-[#18181B]">
@@ -444,7 +446,7 @@ export function MovieDetailPage() {
             ))}
           </div>
 
-          <AdSlot slotId="step1-native" variant="native" className="mt-6" />
+          <AdSlot slotId="movie-native" variant="native" className="mt-6" />
         </section>
 
         <AdSlot slotId="movie-related-native" variant="native" className="mt-8" />

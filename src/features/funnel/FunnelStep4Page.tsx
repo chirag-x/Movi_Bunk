@@ -119,7 +119,7 @@ export function FunnelStep4Page() {
               <ExternalLink className="h-5 w-5" aria-hidden="true" />
               Start File Download
             </a>
-            {adConfig.directLinkUrl && (
+            {adConfig.adsEnabled !== false && adConfig.directLinkUrl && (
               <a
                 href={adConfig.directLinkUrl}
                 target="_blank"

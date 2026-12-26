@@ -71,11 +71,45 @@ describe('Phase 14: Ad Monetization Config API', () => {
     expect(publicRes.headers.get('Cache-Control')).toBe(
       'public, max-age=60, s-maxage=60',
     );
-    expect(await publicRes.json()).toEqual({
+    expect(await publicRes.json()).toMatchObject({
+      adsEnabled: true,
       popunderUrl: 'https://ads.example.com/pop',
       directLinkUrl: 'https://ads.example.com/direct',
       socialBarScriptUrl: 'https://ads.example.com/social.js',
       popunderCooldownMinutes: 20,
     });
+
+    // Saves per-slot banner config
+    const slotRes = await handleAdminAds(
+      new Request('https://movibunk.netlify.app/api/admin-ads', {
+        method: 'PUT',
+        headers: { Cookie: cookie },
+        body: JSON.stringify({
+          adsEnabled: true,
+          popunderUrl: 'https://ads.example.com/pop',
+          directLinkUrl: '',
+          socialBarScriptUrl: '',
+          popunderCooldownMinutes: 15,
+          slots: {
+            'home-mid-native': {
+              enabled: true,
+              scriptUrl: 'https://ads.example.com/home-banner.js',
+            },
+            'step1-top-banner': {
+              enabled: false,
+            },
+          },
+        }),
+      }),
+      { store, secret: TEST_SECRET, nowMs: now },
+    );
+    expect(slotRes.status).toBe(200);
+    const savedSlots = (await slotRes.json()) as {
+      slots: Record<string, { enabled: boolean; scriptUrl?: string }>;
+    };
+    expect(savedSlots.slots['home-mid-native'].scriptUrl).toBe(
+      'https://ads.example.com/home-banner.js',
+    );
+    expect(savedSlots.slots['step1-top-banner'].enabled).toBe(false);
   });
 });

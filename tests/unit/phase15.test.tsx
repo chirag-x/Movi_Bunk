@@ -109,6 +109,8 @@ describe('Phase 15: Community Banner, Request Modal, Download Badge & Trending T
       expect(delReqSpy).toHaveBeenCalledWith('req-1');
     });
 
+    fireEvent.click(screen.getByRole('button', { name: /^Movies/i }));
+
     const firstMovie = MOCK_MOVIES[0];
     fireEvent.click(
       screen.getByRole('button', {

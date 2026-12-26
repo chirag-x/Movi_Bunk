@@ -34,6 +34,11 @@ describe('Phase 8: /admin Login, Movie Form & Dashboard UI', () => {
     });
 
     await waitFor(() => {
+      expect(screen.getByRole('button', { name: /^Movies/i })).toBeInTheDocument();
+    });
+    fireEvent.click(screen.getByRole('button', { name: /^Movies/i }));
+
+    await waitFor(() => {
       expect(screen.getByText(`${MOCK_MOVIES.length} movies in Blobs`)).toBeInTheDocument();
     });
     expect(screen.getByText('Export Catalog JSON')).toBeInTheDocument();

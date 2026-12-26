@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { App } from '../../src/app/App';
@@ -55,20 +55,26 @@ describe('Phase 14: Popunder Cooldown, AdSlots & Admin Analytics', () => {
       </MemoryRouter>,
     );
 
+    expect(
+      await screen.findByRole('region', { name: 'Analytics Summary' }),
+    ).toBeInTheDocument();
+    expect(screen.getByText('Total Catalog Movies')).toBeInTheDocument();
+    expect(screen.getByText('Total Downloads')).toBeInTheDocument();
+    expect(screen.getByText('Top 3 Most Downloaded')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Ads' }));
+
     await waitFor(() => {
       expect(
         screen.getByLabelText('Popunder / OnClick URL (Adsterra / Monetag)'),
       ).toHaveValue('https://ads.example.com/pop');
     });
-
     expect(
-      screen.getByRole('region', { name: 'Analytics Summary' }),
+      screen.getByText(/Ads Manager \(Zero-Redeploy\)/i),
     ).toBeInTheDocument();
-    expect(screen.getByText('Total Catalog Movies')).toBeInTheDocument();
-    expect(screen.getByText('Total Downloads')).toBeInTheDocument();
-    expect(screen.getByText('Top 3 Most Downloaded')).toBeInTheDocument();
-    expect(
-      screen.getByText(/Ad Monetization Settings \(Zero-Redeploy\)/i),
-    ).toBeInTheDocument();
+    expect(screen.getByText('Home Page')).toBeInTheDocument();
+    expect(screen.getByText('Movie Detail Page')).toBeInTheDocument();
+    expect(screen.getByText('Download Step 1 (Checking)')).toBeInTheDocument();
+    expect(screen.getByText('Download Step 4 (Final Download)')).toBeInTheDocument();
   });
 });

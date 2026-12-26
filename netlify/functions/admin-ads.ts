@@ -1,4 +1,4 @@
-import type { AdConfig } from '../../src/types/funnel';
+import type { AdConfig, AdSlotConfig } from '../../src/types/funnel';
 import { AuthError, requireAdmin } from './lib/auth';
 import {
   getAdConfig,
@@ -39,7 +39,30 @@ export async function handleAdminAds(
         );
       }
 
+      const rawSlots =
+        body.slots && typeof body.slots === 'object' ? body.slots : {};
+      const slots: Record<string, AdSlotConfig> = {};
+      for (const [slotId, slotVal] of Object.entries(rawSlots)) {
+        if (!slotId || !slotVal || typeof slotVal !== 'object') continue;
+        slots[slotId.slice(0, 64)] = {
+          enabled: slotVal.enabled !== false,
+          scriptUrl: validateOptionalHttps(
+            slotVal.scriptUrl,
+            `${slotId} Script URL`,
+          ),
+          imageUrl: validateOptionalHttps(
+            slotVal.imageUrl,
+            `${slotId} Image URL`,
+          ),
+          clickUrl: validateOptionalHttps(
+            slotVal.clickUrl,
+            `${slotId} Click URL`,
+          ),
+        };
+      }
+
       const next: AdConfig = {
+        adsEnabled: body.adsEnabled !== false,
         popunderUrl: validateOptionalHttps(body.popunderUrl, 'Popunder URL'),
         directLinkUrl: validateOptionalHttps(
           body.directLinkUrl,
@@ -50,6 +73,7 @@ export async function handleAdminAds(
           'Social Bar Script URL',
         ),
         popunderCooldownMinutes: Math.floor(cooldown),
+        slots,
       };
       await saveAdConfig(next, options?.store);
       return Response.json(next, { status: 200 });
