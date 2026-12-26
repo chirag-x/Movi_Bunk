@@ -31,10 +31,10 @@ export async function handleAdminAds(
 
     if (req.method === 'PUT') {
       const body = (await req.json()) as Partial<AdConfig>;
-      const cooldown = Number(body.popunderCooldownMinutes ?? 15);
-      if (!Number.isFinite(cooldown) || cooldown < 1 || cooldown > 1440) {
+      const cooldown = Number(body.popunderCooldownSeconds ?? 30);
+      if (!Number.isFinite(cooldown) || cooldown < 1 || cooldown > 86400) {
         return Response.json(
-          { error: 'Popunder cooldown must be between 1 and 1440 minutes' },
+          { error: 'Popunder cooldown must be between 1 and 86400 seconds' },
           { status: 400 },
         );
       }
@@ -72,7 +72,7 @@ export async function handleAdminAds(
           body.socialBarScriptUrl,
           'Social Bar Script URL',
         ),
-        popunderCooldownMinutes: Math.floor(cooldown),
+        popunderCooldownSeconds: Math.floor(cooldown),
         slots,
       };
       await saveAdConfig(next, options?.store);

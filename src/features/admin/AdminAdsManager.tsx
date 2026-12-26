@@ -1,6 +1,6 @@
-import { Megaphone, Power } from 'lucide-react';
+import { Clock, Megaphone, Power } from 'lucide-react';
 import type { FormEvent } from 'react';
-import type { AdConfig, AdSlotConfig } from '../../types/funnel';
+import type { AdConfig, AdSlotConfig, FunnelSettings } from '../../types/funnel';
 
 interface AdSlotMeta {
   slotId: string;
@@ -133,6 +133,10 @@ interface AdminAdsManagerProps {
   isSaving: boolean;
   onChange: (next: AdConfig) => void;
   onSave: (e: FormEvent) => void;
+  timerSettings: FunnelSettings;
+  isSavingTimers: boolean;
+  onTimersChange: (next: FunnelSettings) => void;
+  onSaveTimers: (e: FormEvent) => void;
 }
 
 export function AdminAdsManager({
@@ -140,6 +144,10 @@ export function AdminAdsManager({
   isSaving,
   onChange,
   onSave,
+  timerSettings,
+  isSavingTimers,
+  onTimersChange,
+  onSaveTimers,
 }: AdminAdsManagerProps) {
   const adsEnabled = adConfig.adsEnabled !== false;
 
@@ -163,7 +171,67 @@ export function AdminAdsManager({
   };
 
   return (
-    <form onSubmit={onSave} className="space-y-6">
+    <div className="space-y-6">
+      {/* Download Step Timer Settings */}
+      <form
+        onSubmit={onSaveTimers}
+        className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#FAFAFA]">
+              <Clock className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
+              Download Step Timer Settings (Seconds)
+            </h2>
+            <p className="mt-0.5 text-xs text-[#A1A1AA]">
+              Set how long visitors wait on each ad-supported download step
+              before continuing.
+            </p>
+          </div>
+          <button
+            type="submit"
+            disabled={isSavingTimers}
+            className="rounded-xl bg-[#27272A] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition-colors hover:bg-[#E11D48] disabled:opacity-60"
+          >
+            {isSavingTimers ? 'Saving...' : 'Save Timers'}
+          </button>
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {(
+            [
+              ['step1Seconds', 'Step 1 (s)'],
+              ['step2Seconds', 'Step 2 (s)'],
+              ['step3Seconds', 'Step 3 (s)'],
+              ['step4Seconds', 'Step 4 (s)'],
+            ] as const
+          ).map(([key, label]) => (
+            <div key={key}>
+              <label
+                htmlFor={`timer-${key}`}
+                className="mb-1 block text-xs text-[#A1A1AA]"
+              >
+                {label}
+              </label>
+              <input
+                id={`timer-${key}`}
+                type="number"
+                min={0}
+                max={60}
+                value={timerSettings[key]}
+                onChange={(e) =>
+                  onTimersChange({
+                    ...timerSettings,
+                    [key]: Number(e.target.value),
+                  })
+                }
+                className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
+              />
+            </div>
+          ))}
+        </div>
+      </form>
+
+      <form onSubmit={onSave} className="space-y-6">
       {/* Header & Master Toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-5">
         <div>
@@ -265,18 +333,18 @@ export function AdminAdsManager({
               htmlFor="ad-popunder-cooldown"
               className="mb-1 block text-xs text-[#A1A1AA]"
             >
-              Popunder Cooldown (Minutes)
+              Popunder Cooldown (Seconds)
             </label>
             <input
               id="ad-popunder-cooldown"
               type="number"
               min={1}
-              max={1440}
-              value={adConfig.popunderCooldownMinutes}
+              max={86400}
+              value={adConfig.popunderCooldownSeconds}
               onChange={(e) =>
                 onChange({
                   ...adConfig,
-                  popunderCooldownMinutes: Number(e.target.value),
+                  popunderCooldownSeconds: Number(e.target.value),
                 })
               }
               className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
@@ -403,5 +471,6 @@ export function AdminAdsManager({
         ))}
       </div>
     </form>
+    </div>
   );
 }

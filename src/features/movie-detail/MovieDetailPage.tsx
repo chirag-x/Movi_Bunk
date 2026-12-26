@@ -168,7 +168,7 @@ export function MovieDetailPage() {
     if (adConfig.adsEnabled !== false) {
       triggerPopunderOnce(
         adConfig.popunderUrl,
-        adConfig.popunderCooldownMinutes,
+        adConfig.popunderCooldownSeconds,
       );
     }
     setStartingQuality(quality);

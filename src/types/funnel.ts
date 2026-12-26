@@ -56,6 +56,6 @@ export interface AdConfig {
   popunderUrl: string;
   directLinkUrl: string;
   socialBarScriptUrl: string;
-  popunderCooldownMinutes: number;
+  popunderCooldownSeconds: number;
   slots?: Record<string, AdSlotConfig>;
 }

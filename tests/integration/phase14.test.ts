@@ -40,7 +40,7 @@ describe('Phase 14: Ad Monetization Config API', () => {
         headers: { Cookie: cookie },
         body: JSON.stringify({
           popunderUrl: 'javascript:alert(1)',
-          popunderCooldownMinutes: 15,
+          popunderCooldownSeconds: 30,
         }),
       }),
       { store, secret: TEST_SECRET, nowMs: now },
@@ -56,7 +56,7 @@ describe('Phase 14: Ad Monetization Config API', () => {
           popunderUrl: 'https://ads.example.com/pop',
           directLinkUrl: 'https://ads.example.com/direct',
           socialBarScriptUrl: 'https://ads.example.com/social.js',
-          popunderCooldownMinutes: 20,
+          popunderCooldownSeconds: 45,
         }),
       }),
       { store, secret: TEST_SECRET, nowMs: now },
@@ -76,7 +76,7 @@ describe('Phase 14: Ad Monetization Config API', () => {
       popunderUrl: 'https://ads.example.com/pop',
       directLinkUrl: 'https://ads.example.com/direct',
       socialBarScriptUrl: 'https://ads.example.com/social.js',
-      popunderCooldownMinutes: 20,
+      popunderCooldownSeconds: 45,
     });
 
     // Saves per-slot banner config
@@ -89,7 +89,7 @@ describe('Phase 14: Ad Monetization Config API', () => {
           popunderUrl: 'https://ads.example.com/pop',
           directLinkUrl: '',
           socialBarScriptUrl: '',
-          popunderCooldownMinutes: 15,
+          popunderCooldownSeconds: 30,
           slots: {
             'home-mid-native': {
               enabled: true,

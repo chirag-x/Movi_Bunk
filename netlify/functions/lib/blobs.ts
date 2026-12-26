@@ -24,7 +24,7 @@ export const DEFAULT_AD_CONFIG: AdConfig = {
   popunderUrl: '',
   directLinkUrl: '',
   socialBarScriptUrl: '',
-  popunderCooldownMinutes: 15,
+  popunderCooldownSeconds: 30,
   slots: {},
 };
 
@@ -182,7 +182,18 @@ export async function getAdConfig(
   if (!data || typeof data !== 'object') {
     return { ...DEFAULT_AD_CONFIG };
   }
-  const cooldown = Number(data.popunderCooldownMinutes);
+  const rawSeconds = Number(data.popunderCooldownSeconds);
+  const legacyMinutes = Number(
+    (data as { popunderCooldownMinutes?: unknown }).popunderCooldownMinutes,
+  );
+  const cooldownSeconds =
+    Number.isFinite(rawSeconds) && rawSeconds >= 1 && rawSeconds <= 86400
+      ? Math.floor(rawSeconds)
+      : Number.isFinite(legacyMinutes) &&
+          legacyMinutes >= 1 &&
+          legacyMinutes <= 1440
+        ? Math.floor(legacyMinutes * 60)
+        : DEFAULT_AD_CONFIG.popunderCooldownSeconds;
   const rawSlots =
     data.slots && typeof data.slots === 'object'
       ? (data.slots as Record<string, Partial<AdSlotConfig>>)
@@ -207,10 +218,7 @@ export async function getAdConfig(
       typeof data.socialBarScriptUrl === 'string'
         ? data.socialBarScriptUrl
         : '',
-    popunderCooldownMinutes:
-      Number.isFinite(cooldown) && cooldown >= 1 && cooldown <= 1440
-        ? Math.floor(cooldown)
-        : DEFAULT_AD_CONFIG.popunderCooldownMinutes,
+    popunderCooldownSeconds: cooldownSeconds,
     slots,
   };
 }

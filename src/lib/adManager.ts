@@ -8,7 +8,7 @@ export const EMPTY_AD_CONFIG: AdConfig = {
   popunderUrl: '',
   directLinkUrl: '',
   socialBarScriptUrl: '',
-  popunderCooldownMinutes: 15,
+  popunderCooldownSeconds: 30,
   slots: {},
 };
 
@@ -46,13 +46,13 @@ export async function fetchAdConfig(): Promise<AdConfig> {
 
 export function triggerPopunderOnce(
   popunderUrl: string,
-  cooldownMinutes: number,
+  cooldownSeconds: number,
   nowMs: number = Date.now(),
 ): boolean {
   if (!popunderUrl) return false;
   try {
     const last = Number(window.localStorage.getItem(POPUNDER_STORAGE_KEY) ?? 0);
-    const cooldownMs = Math.max(1, cooldownMinutes) * 60 * 1000;
+    const cooldownMs = Math.max(1, cooldownSeconds) * 1000;
     if (last && nowMs - last < cooldownMs) {
       return false;
     }

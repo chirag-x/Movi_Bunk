@@ -2,7 +2,6 @@ import {
   AlertTriangle,
   BarChart3,
   CheckCircle2,
-  Clock,
   Copy,
   Download,
   Edit,
@@ -13,6 +12,7 @@ import {
   Megaphone,
   MessageSquarePlus,
   Plus,
+  Send,
   Trash2,
   Upload,
 } from 'lucide-react';
@@ -86,7 +86,7 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
     popunderUrl: '',
     directLinkUrl: '',
     socialBarScriptUrl: '',
-    popunderCooldownMinutes: 15,
+    popunderCooldownSeconds: 30,
     slots: {},
   });
   const [isSavingAds, setIsSavingAds] = useState(false);
@@ -451,6 +451,10 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
             isSaving={isSavingAds}
             onChange={setAdConfig}
             onSave={handleSaveAds}
+            timerSettings={timerSettings}
+            isSavingTimers={isSavingTimers}
+            onTimersChange={setTimerSettings}
+            onSaveTimers={handleSaveTimers}
           />
         ) : activeTab === 'dashboard' ? (
           <div className="space-y-6">
@@ -502,56 +506,23 @@ export function AdminDashboard({ onLogout }: AdminDashboardProps) {
               </div>
             </section>
 
-            {/* Download Step Timer Settings */}
+            {/* Community Channel Settings (Telegram & WhatsApp) */}
             <form
               onSubmit={handleSaveTimers}
               className="rounded-2xl border border-white/10 bg-[#18181B] p-4 sm:p-5"
             >
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-[#FAFAFA]">
-                  <Clock className="h-4 w-4 text-[#E11D48]" aria-hidden="true" />
-                  Download Step Timer Settings (Seconds)
+                  <Send className="h-4 w-4 text-sky-400" aria-hidden="true" />
+                  Community Channel Links
                 </h2>
                 <button
                   type="submit"
                   disabled={isSavingTimers}
                   className="rounded-xl bg-[#27272A] px-3.5 py-1.5 text-xs font-semibold text-[#FAFAFA] transition-colors hover:bg-[#E11D48] disabled:opacity-60"
                 >
-                  {isSavingTimers ? 'Saving...' : 'Save Timers'}
+                  {isSavingTimers ? 'Saving...' : 'Save Channels'}
                 </button>
-              </div>
-              <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-                {(
-                  [
-                    ['step1Seconds', 'Step 1 (s)'],
-                    ['step2Seconds', 'Step 2 (s)'],
-                    ['step3Seconds', 'Step 3 (s)'],
-                    ['step4Seconds', 'Step 4 (s)'],
-                  ] as const
-                ).map(([key, label]) => (
-                  <div key={key}>
-                    <label
-                      htmlFor={`timer-${key}`}
-                      className="mb-1 block text-xs text-[#A1A1AA]"
-                    >
-                      {label}
-                    </label>
-                    <input
-                      id={`timer-${key}`}
-                      type="number"
-                      min={0}
-                      max={60}
-                      value={timerSettings[key]}
-                      onChange={(e) =>
-                        setTimerSettings((prev) => ({
-                          ...prev,
-                          [key]: Number(e.target.value),
-                        }))
-                      }
-                      className="h-9 w-full rounded-xl border border-white/10 bg-[#27272A] px-3 font-mono text-xs text-[#FAFAFA] outline-none focus:border-[#E11D48]"
-                    />
-                  </div>
-                ))}
               </div>
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <div>

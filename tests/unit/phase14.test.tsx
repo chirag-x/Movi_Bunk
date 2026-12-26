@@ -13,25 +13,25 @@ describe('Phase 14: Popunder Cooldown, AdSlots & Admin Analytics', () => {
     vi.restoreAllMocks();
   });
 
-  it('enforces popunder frequency cap (1 per cooldown window)', () => {
+  it('enforces popunder frequency cap (1 per cooldown window in seconds)', () => {
     const openSpy = vi.spyOn(window, 'open').mockImplementation(() => null);
     const t0 = 1_700_000_000_000;
 
     // First click triggers popunder
-    expect(triggerPopunderOnce('https://ads.example.com/pop', 15, t0)).toBe(
+    expect(triggerPopunderOnce('https://ads.example.com/pop', 30, t0)).toBe(
       true,
     );
     expect(openSpy).toHaveBeenCalledTimes(1);
 
-    // Click 5 minutes later is blocked by 15-min cooldown
+    // Click 10 seconds later is blocked by 30-sec cooldown
     expect(
-      triggerPopunderOnce('https://ads.example.com/pop', 15, t0 + 5 * 60_000),
+      triggerPopunderOnce('https://ads.example.com/pop', 30, t0 + 10_000),
     ).toBe(false);
     expect(openSpy).toHaveBeenCalledTimes(1);
 
-    // Click 16 minutes later triggers again
+    // Click 31 seconds later triggers again
     expect(
-      triggerPopunderOnce('https://ads.example.com/pop', 15, t0 + 16 * 60_000),
+      triggerPopunderOnce('https://ads.example.com/pop', 30, t0 + 31_000),
     ).toBe(true);
     expect(openSpy).toHaveBeenCalledTimes(2);
   });
@@ -46,7 +46,7 @@ describe('Phase 14: Popunder Cooldown, AdSlots & Admin Analytics', () => {
       popunderUrl: 'https://ads.example.com/pop',
       directLinkUrl: 'https://ads.example.com/direct',
       socialBarScriptUrl: '',
-      popunderCooldownMinutes: 20,
+      popunderCooldownSeconds: 45,
     });
 
     render(
@@ -69,6 +69,9 @@ describe('Phase 14: Popunder Cooldown, AdSlots & Admin Analytics', () => {
         screen.getByLabelText('Popunder / OnClick URL (Adsterra / Monetag)'),
       ).toHaveValue('https://ads.example.com/pop');
     });
+    expect(
+      screen.getByText(/Download Step Timer Settings \(Seconds\)/i),
+    ).toBeInTheDocument();
     expect(
       screen.getByText(/Ads Manager \(Zero-Redeploy\)/i),
     ).toBeInTheDocument();

@@ -25,10 +25,12 @@ export function FunnelStep4Page() {
 
   const handleDownloadNow = async () => {
     if (!token || isWaiting || isLoading) return;
-    triggerPopunderOnce(
-      adConfig.popunderUrl,
-      adConfig.popunderCooldownMinutes,
-    );
+    if (adConfig.adsEnabled !== false) {
+      triggerPopunderOnce(
+        adConfig.popunderUrl,
+        adConfig.popunderCooldownSeconds,
+      );
+    }
     setIsLoading(true);
     setError(null);
     try {
